@@ -133,7 +133,7 @@ export default function DashboardPage() {
       <main className="max-w-7xl mx-auto px-6 py-8">
 
         {/* KYC banner */}
-        <div className={`card border p-5 mb-6 ${kyc.style}`}>
+        {user.role !== 'admin' && <div className={`card border p-5 mb-6 ${kyc.style}`}>
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${kyc.iconStyle}`}>
@@ -150,7 +150,7 @@ export default function DashboardPage() {
               </Link>
             )}
           </div>
-        </div>
+        </div>}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -208,7 +208,7 @@ export default function DashboardPage() {
                   <p className="text-[10px] uppercase tracking-wide text-stone-400 mb-0.5">Role</p>
                   <p className="text-xs font-semibold text-navy-900 capitalize">{user.role}</p>
                 </div>
-                <div className="col-span-2">
+                {user.role !== 'admin' && <div className="col-span-2">
                   <p className="text-[10px] uppercase tracking-wide text-stone-400 mb-0.5">KYC Status</p>
                   <p className="text-xs font-semibold capitalize" style={{
                     color: user.kycStatus === 'approved' ? '#17693d'
@@ -218,7 +218,7 @@ export default function DashboardPage() {
                   }}>
                     {user.kycStatus.replace('_', ' ')}
                   </p>
-                </div>
+                </div>}
               </div>
             </div>
           </div>

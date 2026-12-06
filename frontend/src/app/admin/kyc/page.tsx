@@ -65,7 +65,7 @@ export default function AdminKycPage() {
 
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
-  if (isLoading || loading) return (
+  if (!user || user.role !== 'admin' || isLoading || loading) return (
     <div className="min-h-screen flex items-center justify-center bg-stone-50">
       <Spinner size="lg" className="text-navy-700" />
     </div>
@@ -108,7 +108,14 @@ export default function AdminKycPage() {
                       <User className="w-4 h-4 text-navy-600" />
                     </div>
                     <div>
-                      <p className="text-xs font-mono text-navy-600">{sub.userId}</p>
+                      <p className="font-semibold text-navy-900">{sub.applicant?.fullName ?? sub.userId}</p>
+                      {sub.applicant && (
+                        <div className="text-xs text-stone-600">
+                          <p className="capitalize">{sub.applicant.role} · {sub.applicant.country}</p>
+                          <p>{sub.applicant.email}</p>
+                          <p>Phone: {sub.applicant.phone ?? 'Not provided'}</p>
+                        </div>
+                      )}
                       <p className="text-xs text-stone-400">
                         Submitted {new Date(sub.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </p>

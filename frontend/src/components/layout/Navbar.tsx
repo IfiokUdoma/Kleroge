@@ -68,7 +68,7 @@ export function Navbar() {
         {/* Right */}
         {user && (
           <div className="flex items-center gap-2 shrink-0">
-            {user.kycStatus === 'approved' ? (
+            {user.role === 'admin' ? null : user.kycStatus === 'approved' ? (
               <span className="badge-green text-[10px] hidden sm:inline-flex">
                 <ShieldCheck className="w-3 h-3" /> Verified
               </span>

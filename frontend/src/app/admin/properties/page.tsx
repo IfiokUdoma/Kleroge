@@ -77,7 +77,7 @@ export default function AdminPropertiesPage() {
     setExpandedHistory(propertyId);
   };
 
-  if (isLoading || loading) return (
+  if (!user || user.role !== 'admin' || isLoading || loading) return (
     <div className="min-h-screen flex items-center justify-center bg-stone-50">
       <Spinner size="lg" className="text-navy-700" />
     </div>

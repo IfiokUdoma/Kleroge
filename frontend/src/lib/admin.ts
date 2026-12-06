@@ -3,6 +3,7 @@ import { Property } from './properties';
 
 export interface KycSubmission {
   userId: string;
+  applicant?: { fullName: string; email: string; role: string; country: string; phone: string | null } | null;
   documents: {
     id: string;
     documentType: string;

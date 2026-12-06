@@ -85,6 +85,7 @@ export default function PropertyPage() {
                   {listing.bedrooms != null && <div className="flex justify-between"><dt>Bedrooms</dt><dd>{listing.bedrooms}</dd></div>}
                   {listing.bathrooms != null && <div className="flex justify-between"><dt>Bathrooms</dt><dd>{listing.bathrooms}</dd></div>}
                 </dl>
+                <p className="mt-4 text-xs text-stone-600">Ownership documents are reviewed privately. The seller shares the deal agreement with the buyer during the transaction.</p>
                 {user?.role === 'buyer' && <div className="mt-5">
                   {saved !== null && <button type="button" className="btn-outline" disabled={saving} aria-pressed={saved}
                     onClick={async () => {

@@ -95,6 +95,7 @@ export class PropertiesController {
   async getImage(@Param('id', ParseUUIDPipe) id: string, @Param('index') index: string, @Res() res: Response) {
     const { buffer, mimeType } = await this.propertiesService.serveImage(id, Number(index));
     res.setHeader('Content-Type', mimeType);
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('Cache-Control', 'no-cache');
     res.send(buffer);
   }

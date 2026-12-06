@@ -27,7 +27,7 @@ export default function AdminPage() {
     }
   }, [user]);
 
-  if (isLoading) return (
+  if (!user || user.role !== 'admin' || isLoading) return (
     <div className="min-h-screen flex items-center justify-center bg-stone-50">
       <Spinner size="lg" className="text-navy-700" />
     </div>

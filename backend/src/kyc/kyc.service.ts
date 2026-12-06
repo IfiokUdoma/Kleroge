@@ -89,10 +89,19 @@ export class KycService {
     return { buffer: await this.fileStorage.readKycFile(doc.storagePath), mimeType: doc.mimeType, originalName: doc.originalName };
   }
 
-  async getPendingSubmissions(): Promise<{ userId: string; documents: KycDocument[]; submittedAt: Date }[]> {
+  async getPendingSubmissions(): Promise<{ userId: string; applicant: Pick<User, 'fullName' | 'email' | 'role' | 'country' | 'phone'> | null; documents: KycDocument[]; submittedAt: Date }[]> {
     const docs = await this.docRepo.find({ where: { status: KycDocumentStatus.UNDER_REVIEW }, order: { updatedAt: 'ASC' } });
     const grouped = docs.reduce<Record<string, KycDocument[]>>((acc, d) => { if (!acc[d.userId]) acc[d.userId] = []; acc[d.userId].push(d); return acc; }, {});
-    return Object.entries(grouped).map(([userId, userDocs]) => ({ userId, documents: userDocs, submittedAt: userDocs[0].updatedAt }));
+    const users = Object.keys(grouped);
+    if (!users.length) return [];
+    const applicants = await this.docRepo.manager.find(User, {
+      where: { id: In(users) },
+      select: { id: true, fullName: true, email: true, role: true, country: true, phone: true },
+    });
+    const byId = new Map(applicants.map(({ id, ...profile }) => [id, profile]));
+    return Object.entries(grouped).map(([userId, userDocs]) => ({
+      userId, applicant: byId.get(userId) ?? null, documents: userDocs, submittedAt: userDocs[0].updatedAt,
+    }));
   }
 
   async reviewSubmission(userId: string, input: AdminReviewInput): Promise<void> {
