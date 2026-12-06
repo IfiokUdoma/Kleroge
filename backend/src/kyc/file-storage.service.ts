@@ -23,6 +23,7 @@ export class FileStorageService {
   private readonly uploadRoot: string;
   private readonly bucket = process.env.S3_BUCKET;
   private readonly s3?: S3Client;
+  private readonly usesSupabaseStorage: boolean = false;
 
   constructor(config: ConfigService) {
     this.uploadRoot = config.get<string>('storage.uploadRoot') ?? path.join(process.cwd(), 'uploads');
@@ -32,6 +33,9 @@ export class FileStorageService {
       if (!region || (endpoint && !endpoint.startsWith('https://'))) {
         throw new Error('Set S3_REGION and use an HTTPS endpoint for private object storage.');
       }
+      const endpointUrl = endpoint ? new URL(endpoint) : undefined;
+      this.usesSupabaseStorage = Boolean(endpointUrl && /\.supabase\.co$/i.test(endpointUrl.hostname) &&
+        endpointUrl.pathname.replace(/\/$/, '') === '/storage/v1/s3');
       this.s3 = new S3Client({ region, endpoint, forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true' });
     } else if (process.env.NODE_ENV === 'production') {
       throw new Error('Set S3_BUCKET to a private bucket before starting production.');
@@ -45,7 +49,8 @@ export class FileStorageService {
     const storagePath = `kyc/${owner}/${filename}`;
     if (this.s3) {
       await this.s3.send(new PutObjectCommand({ Bucket: this.bucket, Key: storagePath,
-        Body: buffer, ContentType: fileType(filename), ServerSideEncryption: 'AES256' }));
+        Body: buffer, ContentType: fileType(filename),
+        ...(this.usesSupabaseStorage ? {} : { ServerSideEncryption: 'AES256' }) }));
     } else {
       const full = this.localPath(storagePath);
       await mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
