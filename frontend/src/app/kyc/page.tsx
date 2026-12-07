@@ -60,7 +60,8 @@ export default function KycPage() {
   };
 
   const getDoc = (type: string) => documents.find(d => type === "passport" ? ID_TYPES.includes(d.documentType) : d.documentType === type);
-  const allUploaded = UPLOAD_STEPS.every(s => !!getDoc(s.key));
+  const uploadedCount = UPLOAD_STEPS.filter(step => !!getDoc(step.key)).length;
+  const allUploaded = uploadedCount === UPLOAD_STEPS.length;
   const isUnderReview = user?.kycStatus === 'pending';
   const isApproved = user?.kycStatus === 'approved';
   const isRejected = user?.kycStatus === 'rejected';
@@ -192,10 +193,10 @@ export default function KycPage() {
             <div className="flex items-center justify-between gap-6">
               <div>
                 <p className="text-sm font-semibold text-navy-900">
-                  {allUploaded ? 'Ready to submit' : `${UPLOAD_STEPS.filter(s => !!getDoc(s.key)).length} of 3 documents uploaded`}
+                  {allUploaded ? 'Ready to submit' : `${uploadedCount} of ${UPLOAD_STEPS.length} documents uploaded`}
                 </p>
                 <p className="text-xs text-stone-400 mt-0.5">
-                  {allUploaded ? 'Review your uploads above, then submit for compliance review.' : 'Upload all three documents before submitting.'}
+                  {allUploaded ? 'Review your uploads above, then submit for compliance review.' : 'Upload one government-issued ID and one proof of address before submitting.'}
                 </p>
               </div>
               <button onClick={handleSubmit} disabled={!allUploaded || submitting} className="btn-gold shrink-0">
