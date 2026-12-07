@@ -55,9 +55,10 @@ export default function NewPropertyPage() {
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!isLoading && !user) router.replace('/auth/login');
-    if (!isLoading && user && user.role !== 'seller') router.replace('/dashboard');
-    if (!isLoading && user && user.kycStatus !== 'approved') router.replace('/kyc');
+    if (isLoading) return;
+    if (!user) router.replace('/auth/login');
+    else if (user.role !== 'seller') router.replace('/dashboard');
+    else if (user.kycStatus !== 'approved') router.replace('/kyc');
   }, [isLoading, user, router]);
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
@@ -164,7 +165,7 @@ export default function NewPropertyPage() {
     }
   };
 
-  if (isLoading || loadingDraft) return (
+  if (isLoading || loadingDraft || user?.role !== 'seller' || user.kycStatus !== 'approved') return (
     <div className="min-h-screen flex items-center justify-center bg-stone-50">
       <Spinner size="lg" className="text-navy-700" />
     </div>
