@@ -1,6 +1,6 @@
 import apiClient from './api-client';
 
-export type DealAction = 'fund' | 'sign' | 'verify' | 'freeze' | 'unfreeze' | 'note' | 'release';
+export type DealAction = 'fund' | 'sign' | 'verify' | 'freeze' | 'unfreeze' | 'note' | 'request_release' | 'release';
 export interface Deal {
   id: string;
   title: string;
@@ -14,6 +14,7 @@ export interface Deal {
   buyer_signed_at: string | null;
   seller_signed_at: string | null;
   frozen: boolean;
+  release_requested?: boolean;
   events?: { id: string; action: string; note?: string; created_at: string }[];
 }
 

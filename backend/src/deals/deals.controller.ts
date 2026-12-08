@@ -7,7 +7,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { DealAction, DealsService, Viewer } from './deals.service';
 
 class ActionDto {
-  @IsIn(['fund', 'sign', 'verify', 'release', 'freeze', 'unfreeze', 'note'])
+  @IsIn(['fund', 'sign', 'verify', 'request_release', 'release', 'freeze', 'unfreeze', 'note'])
   action: DealAction;
 
   @IsOptional() @IsString() @MaxLength(1000)

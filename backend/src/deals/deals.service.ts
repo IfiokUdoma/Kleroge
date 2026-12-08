@@ -6,7 +6,7 @@ import { FileStorageService } from '../kyc/file-storage.service';
 import { UserRole } from '../users/entities/user-enums';
 
 export type Viewer = { id: string; role: UserRole };
-export type DealAction = 'fund' | 'sign' | 'verify' | 'release' | 'freeze' | 'unfreeze' | 'note';
+export type DealAction = 'fund' | 'sign' | 'verify' | 'request_release' | 'release' | 'freeze' | 'unfreeze' | 'note';
 
 const fields = `id, property_id, buyer_id, seller_id, title, amount, currency, stage, escrow,
   frozen, agreement_digest, buyer_signed_at, seller_signed_at, created_at`;
@@ -58,7 +58,7 @@ export class DealsService {
   async details(id: string, viewer: Viewer) {
     this.requireEnabled();
     await this.find(this.db.manager, id, viewer);
-    const [deal] = await this.db.query(`SELECT ${fields} FROM sandbox_deals WHERE id = $1`, [id]);
+    const [deal] = await this.db.query(`SELECT ${fields}, EXISTS (SELECT 1 FROM sandbox_deal_events WHERE deal_id = $1 AND action = 'request_release') AS release_requested FROM sandbox_deals WHERE id = $1`, [id]);
     const events = await this.db.query(`SELECT id, action, ${viewer.role === UserRole.ADMIN ? 'note' : 'NULL AS note'}, created_at
       FROM sandbox_deal_events WHERE deal_id = $1 ORDER BY id DESC LIMIT 200`, [id]);
     return { ...deal, events };
@@ -137,7 +137,7 @@ export class DealsService {
       const seller = viewer.id === deal.seller_id;
       if ((action === 'fund' && !buyer) || (action === 'sign' && !buyer && !seller)
         || (!['fund', 'sign'].includes(action) && !admin)) throw new ForbiddenException('Action unavailable for this account.');
-      if (deal.frozen && ['fund', 'sign', 'verify', 'release'].includes(action)) {
+      if (deal.frozen && ['fund', 'sign', 'verify', 'request_release', 'release'].includes(action)) {
         throw new ConflictException('This deal is frozen.');
       }
 
@@ -163,13 +163,23 @@ export class DealsService {
           }
           await manager.query("UPDATE sandbox_deals SET stage = 'documents_verified' WHERE id = $1", [id]);
           break;
-        case 'release':
+        case 'request_release':
+        case 'release': {
           if (deal.escrow === 'released') return;
           if (deal.escrow !== 'held' || deal.stage !== 'documents_verified') {
             throw new ConflictException('The agreement must be verified before simulated release.');
           }
+          const [request] = await manager.query(
+            "SELECT 1 FROM sandbox_deal_events WHERE deal_id = $1 AND action = 'request_release' LIMIT 1", [id],
+          );
+          if (action === 'request_release') {
+            if (request) return;
+            break;
+          }
+          if (!request) throw new ConflictException('Request release before confirming the simulated payout.');
           await manager.query("UPDATE sandbox_deals SET escrow = 'released', stage = 'transfer_complete' WHERE id = $1", [id]);
           break;
+        }
         case 'freeze':
         case 'unfreeze': {
           if (!note?.trim()) throw new BadRequestException('A dispute reason is required.');

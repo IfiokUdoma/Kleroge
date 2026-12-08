@@ -96,6 +96,7 @@ export default function TransactionsPage() {
             {selected && <section className="card space-y-5 p-6">
               <h2 className="font-display text-2xl">{selected.title}</h2>
               <p>{selected.currency} {selected.amount} in fictional funds</p>
+              {selected.release_requested && !released && <p role="status">Release requested · Awaiting simulated payout confirmation</p>}
               {selected.frozen && <p role="status" className="rounded bg-gold-50 p-3 text-sm">This sandbox transaction is frozen for review.</p>}
               <ol className="grid gap-2 text-sm sm:grid-cols-2">
                 {[
@@ -152,7 +153,9 @@ export default function TransactionsPage() {
                     {held && !selected.frozen && selected.buyer_signed_at && selected.seller_signed_at && selected.stage === 'opened' &&
                       <button className="btn-primary" disabled={pending} onClick={() => void act('verify')}>Verify sample agreement</button>}
                     {held && !selected.frozen && selected.stage === 'documents_verified' &&
-                      <button className="btn-primary" disabled={pending} onClick={() => void act('release')}>Simulate release</button>}
+                      <button className="btn-primary" disabled={pending} onClick={() => void act(selected.release_requested ? 'release' : 'request_release')}>
+                        {selected.release_requested ? 'Confirm simulated payout' : 'Request simulated release'}
+                      </button>}
                   </div>
                 </div>
               )}
