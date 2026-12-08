@@ -147,15 +147,18 @@ export default function SellerListingsPage() {
 
                 {/* Actions */}
                 <div className="flex flex-col gap-2 shrink-0">
-                  {listing.status === 'pending' && (
+                  {['pending', 'approved'].includes(listing.status) && (
                     <button type="button" className="btn-outline text-xs" disabled={withdrawing !== null} onClick={async () => {
+                      if (listing.status === 'approved' && !window.confirm('Take this listing offline? It must be approved again before buyers can see it.')) return;
                       setWithdrawing(listing.id);
                       setError('');
                       try {
                         await withdrawProperty(listing.id);
                         router.push(`/properties/new?draft=${listing.id}`);
-                      } catch {
-                        setError('Unable to withdraw. Refresh to check whether the listing was already reviewed.');
+                      } catch (error) {
+                        const response = error as { response?: { data?: { message?: unknown } } };
+                        const message = response.response?.data?.message;
+                        setError(typeof message === 'string' ? message : 'Unable to withdraw this listing. Please refresh and try again.');
                       } finally { setWithdrawing(null); }
                     }}>Withdraw to edit</button>
                   )}

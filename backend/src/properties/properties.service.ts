@@ -113,18 +113,25 @@ export class PropertiesService {
   }
 
   async withdrawForEditing(id: string, sellerId: string): Promise<Property> {
-    return this.changeStatus(id, sellerId, ListingStatus.DRAFT, 'Seller withdrew for corrections.', property => {
+    return this.changeStatus(id, sellerId, ListingStatus.DRAFT, 'Seller withdrew for corrections.', async (property, manager) => {
       this.ensureOwner(property, sellerId);
-      this.ensurePending(property);
+      if (![ListingStatus.PENDING, ListingStatus.APPROVED].includes(property.status)) {
+        throw new BadRequestException('Only pending or published listings can be withdrawn for editing.');
+      }
+      await this.ensureNoDeal(manager, id);
+      property.publishedAt = null;
+      property.reviewedAt = null;
+      property.reviewedByAdminId = null;
     });
   }
 
   async delistProperty(id: string, sellerId: string): Promise<Property> {
-    return this.changeStatus(id, sellerId, ListingStatus.DELISTED, 'Seller delisted.', property => {
+    return this.changeStatus(id, sellerId, ListingStatus.DELISTED, 'Seller delisted.', async (property, manager) => {
       this.ensureOwner(property, sellerId);
       if ([ListingStatus.SOLD, ListingStatus.DELISTED].includes(property.status)) {
         throw new BadRequestException('This listing is already closed.');
       }
+      await this.ensureNoDeal(manager, id);
     });
   }
 
@@ -164,12 +171,17 @@ export class PropertiesService {
     return property;
   }
 
+  private async ensureNoDeal(manager: EntityManager, propertyId: string): Promise<void> {
+    const [deal] = await manager.query('SELECT id FROM sandbox_deals WHERE property_id = $1 LIMIT 1', [propertyId]);
+    if (deal) throw new BadRequestException('This listing is attached to a transaction and cannot be withdrawn.');
+  }
+
   private async changeStatus(id: string, actorId: string, toStatus: ListingStatus, note: string,
-    prepare: (property: Property) => void): Promise<Property> {
+    prepare: (property: Property, manager: EntityManager) => void | Promise<void>): Promise<Property> {
     return this.propertyRepo.manager.transaction(async manager => {
       const property = await this.lockListing(manager, id);
       const fromStatus = property.status;
-      prepare(property);
+      await prepare(property, manager);
       property.status = toStatus;
       const updated = await manager.save(property);
       await manager.insert(PropertyStatusHistory, { propertyId: id, fromStatus, toStatus, actorId, note });
