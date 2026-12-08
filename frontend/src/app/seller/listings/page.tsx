@@ -166,7 +166,7 @@ export default function SellerListingsPage() {
                   )}
                   {['draft', 'rejected'].includes(listing.status) && (
                     <Link href={`/properties/new?draft=${listing.id}`} className="btn-gold text-xs px-3 py-1.5">
-                      Relist
+                      {listing.status === 'draft' ? 'Edit draft' : 'Edit and resubmit'}
                     </Link>
                   )}
                 </div>
