@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { LogOut, ShieldCheck, Home, PlusSquare, Search, LayoutDashboard } from 'lucide-react';
+import { LogOut, UserRound, Home, PlusSquare, Search, LayoutDashboard } from 'lucide-react';
 
 export function Navbar() {
   const { user, signOut, isLoading } = useAuth();
@@ -65,35 +65,29 @@ export function Navbar() {
           </nav>
         )}
         {user && <Link href="/dashboard" className="btn-ghost md:hidden">Dashboard</Link>}
-        {/* Right */}
         {user && (
-          <div className="flex items-center gap-2 shrink-0">
-            <Link href="/settings" className="btn-ghost">Settings</Link>
-            {user.role === 'admin' ? null : user.kycStatus === 'approved' ? (
-              <span className="badge-green text-[10px] hidden sm:inline-flex">
-                <ShieldCheck className="w-3 h-3" /> Verified
-              </span>
-            ) : user.kycStatus === 'pending' ? (
-              <span className="badge-gold text-[10px] hidden sm:inline-flex">Under review</span>
-            ) : (
-              <Link href="/kyc" className="badge-red text-[10px] hidden sm:inline-flex hover:opacity-80 transition-opacity">
-                ! Verify identity
-              </Link>
-            )}
-
-            <div className="flex items-center gap-2 pl-3 border-l border-stone-200">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-navy-100 to-navy-200 flex items-center justify-center">
-                <span className="text-navy-700 text-xs font-bold">{user.fullName.charAt(0).toUpperCase()}</span>
-              </div>
-              <div className="hidden sm:block">
-                <p className="text-xs font-semibold text-navy-900 leading-none">{user.fullName.split(' ')[0]}</p>
-                <p className="text-[10px] text-stone-400 capitalize mt-0.5">{user.role}</p>
-              </div>
-              <button onClick={handleSignOut} className="btn-ghost p-2" title="Sign out">
-                <LogOut className="w-3.5 h-3.5" />
+          <details className="relative shrink-0" onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector('summary')?.focus();
+            }
+          }}>
+            <summary aria-label="Account" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-navy-100 text-navy-800 [&::-webkit-details-marker]:hidden">
+              <UserRound aria-hidden="true" className="h-5 w-5" />
+            </summary>
+            <nav aria-label="Account" className="absolute right-0 mt-2 w-56 space-y-1 rounded-xl border border-stone-200 bg-white p-3 shadow-lg" onClick={event => {
+              if ((event.target as HTMLElement).closest('a')) event.currentTarget.closest('details')?.removeAttribute('open');
+            }}>
+              <p className="break-words px-2 py-1 text-sm font-semibold">{user.fullName}</p>
+              <Link href="/settings" className="btn-ghost w-full justify-start">Profile &amp; settings</Link>
+              {user.role !== 'admin' && (
+                <Link href="/kyc" className="btn-ghost w-full justify-start">Identity verification</Link>
+              )}
+              <button type="button" onClick={handleSignOut} className="btn-ghost w-full justify-start">
+                <LogOut className="h-4 w-4" /> Sign out
               </button>
-            </div>
-          </div>
+            </nav>
+          </details>
         )}
       </div>
     </header>

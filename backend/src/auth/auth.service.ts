@@ -30,7 +30,7 @@ export class AuthService {
     if (await this.usersService.findByEmailOrNull(email)) throw new ConflictException('Unable to create account with the provided details.');
     if (Buffer.byteLength(dto.password, 'utf8') > 72) throw new BadRequestException('Password exceeds the supported byte limit.');
     const passwordHash = await bcrypt.hash(dto.password, 12);
-    const user = await this.usersService.create({ fullName: dto.fullName.trim(), email, passwordHash, country: dto.country.toUpperCase(), role: dto.role });
+    const user = await this.usersService.create({ fullName: dto.fullName.trim(), email, passwordHash, phone: dto.phone, country: dto.country.toUpperCase(), role: dto.role });
     return { user: UserResponseDto.fromEntity(user), tokens: await this.issueTokenPair(user.id, user.email, user.role, user.tokenVersion, meta) };
   }
 

@@ -2,7 +2,7 @@ import apiClient from './api-client';
 import { clearTokens, setTokens } from './auth-storage';
 import type { AuthResponse, AuthTokens, User } from '@/types';
 
-export interface RegisterPayload { fullName: string; email: string; password: string; country: string; role: 'buyer' | 'seller'; }
+export interface RegisterPayload { fullName: string; email: string; password: string; phone: string; country: string; role: 'buyer' | 'seller'; }
 export interface LoginPayload { email: string; password: string; }
 
 export async function register(payload: RegisterPayload): Promise<AuthResponse> {

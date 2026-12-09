@@ -15,6 +15,7 @@ import { SUPPORTED_COUNTRIES } from '@/types';
 
 const schema = z.object({
   fullName: z.string().min(2).max(120),
+  phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/, "Enter your phone with its country code"),
   email: z.string().email('Enter a valid email'),
   password: z.string().min(10,'At least 10 characters').regex(/[A-Z]/,'Include uppercase').regex(/[a-z]/,'Include lowercase').regex(/\d/,'Include a number').regex(/[^a-zA-Z0-9]/,'Include a symbol'),
   confirmPassword: z.string(),
@@ -26,7 +27,7 @@ type F = z.infer<typeof schema>;
 export default function RegisterPage() {
   const router = useRouter(); const { signUp } = useAuth(); const [err, setErr] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<F>({ resolver: zodResolver(schema) });
-  const onSubmit = async (v: F) => { setErr(null); try { await signUp({ fullName: v.fullName, email: v.email, password: v.password, country: v.country, role: v.role }); router.push('/dashboard'); } catch (e: unknown) { const msg = (e as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message; setErr(Array.isArray(msg) ? msg.join(' ') : msg ?? 'Something went wrong.'); } };
+  const onSubmit = async (v: F) => { setErr(null); try { await signUp({ fullName: v.fullName, email: v.email, password: v.password, phone: v.phone, country: v.country, role: v.role }); router.push('/dashboard'); } catch (e: unknown) { const msg = (e as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message; setErr(Array.isArray(msg) ? msg.join(' ') : msg ?? 'Something went wrong.'); } };
   return (
     <AuthLayout>
       <div className="mb-7">
@@ -40,6 +41,7 @@ export default function RegisterPage() {
         <FormField label="Email address" type="email" autoComplete="email" placeholder="ada@example.com" required error={errors.email?.message} {...register('email')} />
         <FormField label="Password" type="password" autoComplete="new-password" placeholder="Min. 10 characters" required hint="Uppercase · lowercase · number · symbol" error={errors.password?.message} {...register('password')} />
         <FormField label="Confirm password" type="password" autoComplete="new-password" placeholder="Re-enter password" required error={errors.confirmPassword?.message} {...register('confirmPassword')} />
+        <FormField label="Phone number" type="tel" autoComplete="tel" placeholder="+2348012345678" required error={errors.phone?.message} {...register('phone')} />
         <SelectField label="Country" options={SUPPORTED_COUNTRIES.map(c=>({value:c.code,label:c.name}))} placeholder="Select your country" required error={errors.country?.message} {...register('country')} />
         <SelectField label="I want to" options={[{value:'buyer',label:'Buyer — browse and purchase property'},{value:'seller',label:'Seller — list property for sale'}]} placeholder="Select account type" required error={errors.role?.message} {...register('role')} />
         <button type="submit" disabled={isSubmitting} className="btn-primary w-full mt-2 py-3">
