@@ -5,13 +5,13 @@ import { KycDocument } from './entities/kyc-document.entity';
 import { KycReviewLog } from './entities/kyc-review-log.entity';
 import { KycService } from './kyc.service';
 import { KycController } from './kyc.controller';
-import { FileStorageService } from './file-storage.service';
+import { FileStorageModule } from './file-storage.module';
 import { UsersModule } from '../users/users.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([KycDocument, KycReviewLog]), MulterModule.register({}), UsersModule],
+  imports: [TypeOrmModule.forFeature([KycDocument, KycReviewLog]), MulterModule.register({}), UsersModule, FileStorageModule],
   controllers: [KycController],
-  providers: [KycService, FileStorageService],
-  exports: [KycService, FileStorageService],
+  providers: [KycService],
+  exports: [KycService, FileStorageModule],
 })
 export class KycModule {}

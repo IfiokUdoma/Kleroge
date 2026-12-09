@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
+import { useProfilePhoto } from '@/lib/profile-photo';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { LogOut, UserRound, Home, PlusSquare, Search, LayoutDashboard } from 'lucide-react';
@@ -9,6 +10,7 @@ import { LogOut, UserRound, Home, PlusSquare, Search, LayoutDashboard } from 'lu
 export function Navbar() {
   const { user, signOut, isLoading } = useAuth();
   const router = useRouter();
+  const photo = useProfilePhoto(user?.id);
 
   const handleSignOut = async () => {
     await signOut();
@@ -73,7 +75,8 @@ export function Navbar() {
             }
           }}>
             <summary aria-label="Account" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-navy-100 text-navy-800 [&::-webkit-details-marker]:hidden">
-              <UserRound aria-hidden="true" className="h-5 w-5" />
+              {photo ? <Image src={photo} alt="" width={40} height={40} unoptimized className="h-10 w-10 rounded-full object-cover" />
+                : <UserRound aria-hidden="true" className="h-5 w-5" />}
             </summary>
             <nav aria-label="Account" className="absolute right-0 mt-2 w-56 space-y-1 rounded-xl border border-stone-200 bg-white p-3 shadow-lg" onClick={event => {
               if ((event.target as HTMLElement).closest('a')) event.currentTarget.closest('details')?.removeAttribute('open');
