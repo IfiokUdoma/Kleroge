@@ -145,6 +145,7 @@ export class DealsService {
         case 'fund':
           if (deal.escrow === 'held') return;
           if (deal.escrow !== 'awaiting_funding') throw new ConflictException('This deal cannot be funded.');
+          await this.checkSandboxReservation(manager, deal.property_id, id, ['held', 'released']);
           await manager.query("UPDATE sandbox_deals SET escrow = 'held' WHERE id = $1", [id]);
           break;
         case 'sign': {
@@ -177,6 +178,7 @@ export class DealsService {
             break;
           }
           if (!request) throw new ConflictException('Request release before confirming the simulated payout.');
+          await this.checkSandboxReservation(manager, deal.property_id, id, ['released']);
           await manager.query("UPDATE sandbox_deals SET escrow = 'released', stage = 'transfer_complete' WHERE id = $1", [id]);
           break;
         }
@@ -196,6 +198,16 @@ export class DealsService {
       await this.event(manager, id, viewer.id, action, note?.trim());
     });
     return this.details(id, viewer);
+  }
+
+  private async checkSandboxReservation(manager: EntityManager, propertyId: string, dealId: string, occupiedStates: string[]) {
+    // Serialize competing deals on the same property, including deals funded before this check existed.
+    await manager.query('SELECT id FROM properties WHERE id = $1 FOR UPDATE', [propertyId]);
+    const [competing] = await manager.query(
+      'SELECT escrow FROM sandbox_deals WHERE property_id = $1 AND id <> $2 AND escrow = ANY($3::text[]) LIMIT 1',
+      [propertyId, dealId, occupiedStates],
+    );
+    if (competing) throw new ConflictException('Another sandbox deal already reserved or purchased this listing.');
   }
 
   private async find(manager: EntityManager, id: string, viewer: Viewer, lock = false) {
