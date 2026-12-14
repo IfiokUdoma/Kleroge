@@ -114,6 +114,7 @@ export default function TransactionsPage() {
               {buyer && !held && !released && !selected.frozen && <button className="btn-primary" disabled={pending} onClick={() => void act('fund')}>Simulate funding</button>}
               {seller && held && !selected.frozen && !selected.buyer_signed_at && !selected.seller_signed_at && (
                 <label className="block text-sm">Upload sample agreement PDF
+                  <p className="text-sm text-stone-600">Upload the sale agreement first, then add PDFs such as the title deed and supporting property documents. Each upload adds to the same packet (10 MB and 100 pages total).</p>
                   <input type="file" accept="application/pdf,.pdf" disabled={pending} className="mt-2 block" onChange={async event => {
                     const file = event.target.files?.[0];
                     if (!file) return;

@@ -74,21 +74,42 @@ export class DealsService {
     }
     const existing = await this.find(this.db.manager, id, viewer);
     if (existing.seller_id !== viewer.id) throw new ForbiddenException('Only the seller can upload the agreement.');
-    const saved = await this.storage.saveKycFile(`deal-${id}`, 'agreement', buffer, 'agreement.pdf');
+    let newKey: string | undefined;
     try {
       const previousKey = await this.db.transaction(async manager => {
         const deal = await this.find(manager, id, viewer, true);
         if (deal.frozen || deal.escrow !== 'held' || deal.buyer_signed_at || deal.seller_signed_at) {
-          throw new ConflictException('The agreement can be replaced while held and before either party signs.');
+          throw new ConflictException('Documents can be added while funds are held and before either party signs.');
         }
-        const digest = createHash('sha256').update(buffer).digest('hex');
-        await manager.query('UPDATE sandbox_deals SET agreement_key = $2, agreement_digest = $3 WHERE id = $1', [id, saved.storagePath, digest]);
+        let packet = buffer;
+        if (deal.agreement_key) {
+          const original = await this.storage.readKycFile(deal.agreement_key);
+          if (original.length + buffer.length > 10 * 1024 * 1024) {
+            throw new BadRequestException('The document packet cannot exceed 10 MB.');
+          }
+          const combined = await PDFDocument.load(original, { updateMetadata: false });
+          const addition = await PDFDocument.load(buffer, { updateMetadata: false });
+          if (combined.getPageCount() + addition.getPageCount() > 100) {
+            throw new BadRequestException('The document packet cannot exceed 100 pages.');
+          }
+          for (const page of await combined.copyPages(addition, addition.getPageIndices())) {
+            combined.addPage(page);
+          }
+          packet = Buffer.from(await combined.save());
+          if (packet.length > 10 * 1024 * 1024) {
+            throw new BadRequestException('The document packet cannot exceed 10 MB.');
+          }
+        }
+        const saved = await this.storage.saveKycFile(`deal-${id}`, 'agreement', packet, 'agreement.pdf');
+        newKey = saved.storagePath;
+        const digest = createHash('sha256').update(packet).digest('hex');
+        await manager.query('UPDATE sandbox_deals SET agreement_key = $2, agreement_digest = $3 WHERE id = $1', [id, newKey, digest]);
         await this.event(manager, id, viewer.id, 'agreement_uploaded');
         return deal.agreement_key as string | null;
       });
       if (previousKey) await this.storage.deleteKycFile(previousKey).catch(() => undefined);
     } catch (error) {
-      await this.storage.deleteKycFile(saved.storagePath).catch(() => undefined);
+      if (newKey) await this.storage.deleteKycFile(newKey).catch(() => undefined);
       throw error;
     }
     return this.details(id, viewer);
