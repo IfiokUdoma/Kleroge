@@ -52,8 +52,13 @@ export default function SettingsPage() {
       await uploadProfilePhoto(file);
       form.reset();
       setPhotoMessage('Profile photo saved.');
-    } catch {
-      setPhotoMessage('Could not save your photo. Try a JPEG, PNG, or WebP image.');
+    } catch (error) {
+      const response = (error as { response?: { status?: number } }).response;
+      setPhotoMessage(response?.status === 400
+        ? 'Choose a valid JPEG, PNG, or WebP image.'
+        : response?.status === 413
+          ? 'Choose an image up to 2 MB.'
+          : 'Photo upload is unavailable. Please try again later.');
     } finally {
       setUploading(false);
     }

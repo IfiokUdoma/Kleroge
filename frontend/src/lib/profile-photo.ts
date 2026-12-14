@@ -8,7 +8,7 @@ const updatedEvent = 'profile-photo-updated';
 export async function uploadProfilePhoto(file: File) {
   const form = new FormData();
   form.set('photo', file);
-  await apiClient.put('/users/me/photo', form);
+  await apiClient.put('/users/me/photo', form, { headers: { 'Content-Type': undefined } });
   window.dispatchEvent(new Event(updatedEvent));
 }
 
